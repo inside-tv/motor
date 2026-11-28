@@ -2,7 +2,7 @@
 # (Instagram API with Facebook Login, resumable upload: no public URL needed).
 # Uses credenciales/facebook.json ({"es": {"token", "ig_id"}, ...}) written by fb_token.py.
 # usage: python3 -I ig_upload.py <es|en> <video.mp4> <meta.json>      → prints the Reel URL
-import json, os, sys, time, urllib.parse, urllib.request
+import calendar, json, os, sys, time, urllib.parse, urllib.request
 
 V = "v27.0"
 lang, video, meta_f = sys.argv[1:4]
@@ -34,15 +34,34 @@ def upload():
         time.sleep(10)
     return None
 
+def already_published():
+    """Permalink of a Reel with this caption from the last 3 hours: Instagram sometimes answers 400 after it has published."""
+    try: items = call(f"{G}/{ig}/media?fields=caption,permalink,timestamp&limit=10").get("data", [])
+    except RuntimeError: return None
+    head, now = caption[:80].strip(), time.time()
+    for m in items:
+        ts = calendar.timegm(time.strptime(m.get("timestamp", "1970-01-01T00:00:00+0000")[:19], "%Y-%m-%dT%H:%M:%S"))
+        if (m.get("caption") or "").strip().startswith(head) and now - ts < 3 * 3600: return m.get("permalink") or "publicado"
+    return None
+
 def publish():
     cid = upload()
     if not cid: return None
-    mid = call(f"{G}/{ig}/media_publish", {"creation_id": cid})["id"]
-    return call(f"{G}/{mid}?fields=permalink").get("permalink") or f"publicado (id {mid})"
+    for _ in range(5):  # "media not ready" and other 400s: retry the SAME container, never a new one
+        try:
+            mid = call(f"{G}/{ig}/media_publish", {"creation_id": cid})["id"]
+            try: return call(f"{G}/{mid}?fields=permalink").get("permalink") or f"publicado (id {mid})"
+            except RuntimeError: return f"publicado (id {mid})"
+        except RuntimeError as e:
+            print(e, file=sys.stderr); time.sleep(20)
+            if (url := already_published()): return url
+    return None
 
 for attempt in range(3):  # Instagram fails to process now and then (ProcessingFailedError): a fresh container usually works
-    try: url = publish()
-    except RuntimeError as e: print(e, file=sys.stderr); url = None
+    url = already_published()  # never post the same Reel twice
+    if not url:
+        try: url = publish()
+        except RuntimeError as e: print(e, file=sys.stderr); url = None
     if url: print(url); break
     time.sleep(30)
 else: sys.exit("Instagram no pudo publicar el video tras 3 intentos")
