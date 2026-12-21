@@ -5,7 +5,10 @@
 import getpass, json, os, subprocess, sys, urllib.parse, urllib.request
 
 V = "v27.0"
-PAGES = {"es": ("Adentro TV", "adentrotv.es"), "en": ("Inside TV", "insidetv.en")}
+PAGES = {"es": ("Adentro TV", "adentrotv.es"), "en": ("Inside TV", "insidetv.en"),
+         # new languages (2026-12-21): filled in once Arturo creates their pages; a missing page is simply skipped
+         "de": ("Inside TV Deutsch", "insidetv.de"), "da": ("Inside TV Dansk", "insidetv.dk"),
+         "ko": ("Inside TV 한국어", "insidetv.kr"), "ja": ("Inside TV 日本語", "insidetv.jp")}
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CRED = os.path.join(ROOT, "credenciales")
 
@@ -38,8 +41,11 @@ out = {}
 for lang, (name, user) in PAGES.items():
     p = next((p for p in pages if p.get("username") == user or p["name"].strip().lower() == name.lower()), None)
     if not p:  # pages owned by a business portfolio don't show up in me/accounts without business_management: ask by username
-        pid = get(user, fields="id", access_token=tok)["id"]
-        p = {"id": pid, "name": name, **get(pid, fields="access_token,instagram_business_account{id,username}", access_token=tok)}
+        try:
+            pid = get(user, fields="id", access_token=tok)["id"]
+            p = {"id": pid, "name": name, **get(pid, fields="access_token,instagram_business_account{id,username}", access_token=tok)}
+        except SystemExit:  # that page doesn't exist yet (new language): skip it
+            print(f"· «{name}» (@{user}) todavía no existe o la app no la ve: se omite"); continue
     if "access_token" not in p: print(f"⚠ sin token para la página «{name}»"); continue
     exp = get("debug_token", input_token=p["access_token"], access_token=f"{app['id']}|{app['secret']}")["data"].get("expires_at")
     out[lang] = {"id": p["id"], "name": p["name"], "token": p["access_token"]}

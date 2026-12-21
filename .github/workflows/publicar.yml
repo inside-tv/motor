@@ -1,4 +1,4 @@
-# Publish the short of each slot (12:00 and 19:00 Ecuador) in Spanish and English.
+# Publish the short of each slot (12:00 and 19:00 Ecuador) in every language of vars.IDIOMAS (default «es en»).
 # This repo is public (free Actions minutes); the private data lives in the repo named by vars.DATOS_REPO and is
 # checked out into ./datos with secrets.DATOS_PAT. Nothing private is printed: Claude's output goes to datos/registro.
 name: Publicar short
@@ -28,13 +28,14 @@ permissions:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       FRANJA: ${{ github.event.inputs.franja || (contains(github.event.schedule, ' 15 ') || contains(github.event.schedule, ' 16 ')) && '12' || '19' }}
       TZ: America/Guayaquil
       DATOS_REPO: ${{ vars.DATOS_REPO }}
       GH_TOKEN: ${{ secrets.DATOS_PAT }}
       YT_AUDITORIA_OK: ${{ vars.YT_AUDITORIA_OK }}
+      IDIOMAS: ${{ vars.IDIOMAS || 'es en' }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -74,12 +75,15 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_TOKEN_ES: ${{ secrets.YT_TOKEN_ES }}
           YT_TOKEN_EN: ${{ secrets.YT_TOKEN_EN }}
+          YT_TOKEN_DE: ${{ secrets.YT_TOKEN_DE }}
+          YT_TOKEN_DA: ${{ secrets.YT_TOKEN_DA }}
+          YT_TOKEN_KO: ${{ secrets.YT_TOKEN_KO }}
+          YT_TOKEN_JA: ${{ secrets.YT_TOKEN_JA }}
           FB_PAGES: ${{ secrets.FB_PAGES }}
         run: |
           mkdir -p credenciales && chmod 700 credenciales
           printf '%s' "$YT_CLIENT_SECRET" > credenciales/youtube_client_secret.json
-          [ -z "$YT_TOKEN_ES" ] || printf '%s' "$YT_TOKEN_ES" > credenciales/youtube_token_es.json
-          [ -z "$YT_TOKEN_EN" ] || printf '%s' "$YT_TOKEN_EN" > credenciales/youtube_token_en.json
+          for l in es en de da ko ja; do v="YT_TOKEN_${l^^}"; [ -z "${!v}" ] || printf '%s' "${!v}" > "credenciales/youtube_token_$l.json"; done
           [ -z "$FB_PAGES" ] || printf '%s' "$FB_PAGES" > credenciales/facebook.json
           chmod 600 credenciales/*
 

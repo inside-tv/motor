@@ -4,8 +4,10 @@
 import asyncio, json, sys
 import edge_tts
 
-VOICES = {"es": "es-MX-JorgeNeural", "en": "en-US-BrianMultilingualNeural"}
-RATE = {"es": "+6%", "en": "+4%"}  # a touch faster than default: shorts reward pace
+VOICES = {"es": "es-MX-JorgeNeural", "en": "en-US-BrianMultilingualNeural",
+          "de": "de-DE-ChristophNeural", "da": "da-DK-ChristelNeural", "ko": "ko-KR-InJoonNeural", "ja": "ja-JP-KeitaNeural"}
+RATE = {"es": "+6%", "en": "+4%", "de": "+4%", "da": "+4%", "ko": "+4%", "ja": "+4%"}  # a touch faster than default: shorts reward pace
+# Danish uses the female voice: da-DK-JeppeNeural dropped every connection on 2026-12-21. Never mix two voices in one video.
 
 async def main(lang, out, text, voice=None):
     com = edge_tts.Communicate(text, voice or VOICES[lang], rate=RATE[lang], boundary="WordBoundary")
@@ -19,7 +21,8 @@ async def main(lang, out, text, voice=None):
     json.dump(words, open(out + ".words.json", "w"), ensure_ascii=False)
 
 if __name__ == "__main__":
-    for attempt in range(3):  # the service drops a connection now and then
+    for attempt in range(4):  # the service drops a connection now and then
         try: asyncio.run(main(*sys.argv[1:5])); break
-        except edge_tts.exceptions.NoAudioReceived:
-            if attempt == 2: raise
+        except (edge_tts.exceptions.NoAudioReceived, getattr(edge_tts.exceptions, "ConnectionClosedBeforeAudio", OSError), OSError):
+            if attempt == 3: raise
+            import time; time.sleep(5 * (attempt + 1))

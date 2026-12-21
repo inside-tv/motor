@@ -28,6 +28,18 @@ CIERRES = {
     "en": ["Follow for more of what happens inside your body.",
            "Follow us: a fact like this could help you the day you need it most.",
            "Follow and understand your body before it gives you a scare."],
+    "de": ["Folge uns für mehr darüber, was in deinem Körper passiert.",
+           "Folge uns: So ein Wissen kann dir helfen, wenn du es am meisten brauchst.",
+           "Folge uns und versteh deinen Körper, bevor er dich erschreckt."],
+    "da": ["Følg os for mere om, hvad der sker inde i din krop.",
+           "Følg os: sådan en viden kan hjælpe dig, den dag du har mest brug for den.",
+           "Følg os, og forstå din krop, før den giver dig et chok."],
+    "ko": ["몸 안에서 일어나는 일이 궁금하다면 팔로우하세요.",
+           "팔로우하세요. 이런 지식이 가장 필요한 날 도움이 될 수 있어요.",
+           "팔로우하고 몸이 놀라게 하기 전에 미리 알아두세요."],
+    "ja": ["体の中で起きていることをもっと知りたい方はフォローしてね。",
+           "フォローしてね。こんな知識がいざという時に役立つかも。",
+           "フォローして、体に驚かされる前に知っておこう。"],
 }
 cierre = L.get("cierre") or CIERRES[LANG][sum(map(ord, G.get("slug", ""))) % len(CIERRES[LANG])]
 
@@ -112,15 +124,19 @@ json.dump(choice, open(choice_f, "w"), ensure_ascii=False)
 open(f"{WD}/clips/lista.txt", "w").write("".join(f"file '{os.path.abspath(s)}'\n" for s in segs))
 run(FF, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{WD}/clips/lista.txt", "-c", "copy", f"{WD}/bg.mp4")
 
-# ---- captions: 1–3 words per chunk, broken at sentence ends ----
+# ---- captions: 1–3 words per chunk, broken at sentence ends. Japanese has no spaces: up to ~7 characters per chunk ----
+NOSPACE = LANG in ("ja",)
 caps, cur = [], []
 for k, w in enumerate(words):
     cur.append(w)
     nxt = words[k + 1] if k + 1 < len(words) else None
-    if len(cur) == 3 or not nxt or nxt["line"] != w["line"] or nxt["start"] - w["end"] > 0.25:
+    full = sum(len(x["text"]) for x in cur) + (len(nxt["text"]) if nxt else 0) > 7 if NOSPACE else len(cur) == 3
+    if full or not nxt or nxt["line"] != w["line"] or nxt["start"] - w["end"] > 0.25:
         caps.append({"start": cur[0]["start"], "end": (nxt["start"] if nxt and nxt["line"] == w["line"] else w["end"] + 0.25), "words": cur}); cur = []
-BRAND = {"es": ("ADENTRO TV", "Síguenos: Adentro TV"), "en": ("INSIDE TV", "Follow: Inside TV")}  # same text fits YouTube and Facebook
-tl = {"duration": DUR, "lang": LANG, "hook": L["hook"], "hi": [h.lower() for h in L.get("hi", [])], "brand": BRAND[LANG][0], "cta": BRAND[LANG][1],
+BRAND = {"es": ("ADENTRO TV", "Síguenos: Adentro TV"), "en": ("INSIDE TV", "Follow: Inside TV"),  # same text fits YouTube and Facebook
+         "de": ("INSIDE TV", "Folge: Inside TV Deutsch"), "da": ("INSIDE TV", "Følg: Inside TV Dansk"),
+         "ko": ("INSIDE TV", "팔로우: Inside TV 한국어"), "ja": ("INSIDE TV", "フォロー: Inside TV 日本語")}
+tl = {"duration": DUR, "lang": LANG, "nospace": NOSPACE, "hook": L["hook"], "hi": [h.lower() for h in L.get("hi", [])], "brand": BRAND[LANG][0], "cta": BRAND[LANG][1],
       "cta_start": cta_start,
       "bg": os.path.abspath(f"{WD}/bg.mp4"), "lines": lines, "captions": caps}
 json.dump(tl, open(f"{WD}/timeline.json", "w"), ensure_ascii=False, indent=1)

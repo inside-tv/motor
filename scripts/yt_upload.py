@@ -11,7 +11,7 @@ from yt_auth import access_token
 secret, token, video, meta_f = sys.argv[1:5]
 meta = json.load(open(meta_f))
 # en.json → English; anything else keeps Spanish (the meta can also say it with "lang")
-LANG = meta.get("lang") or ("en" if os.path.basename(meta_f).startswith("en") else "es")
+LANG = meta.get("lang") or os.path.basename(meta_f)[:2]  # entrega/<idioma>.json
 tok = access_token(secret, token)
 status = {"privacyStatus": "private" if meta.get("publishAt") else meta.get("privacy", "private"),
           "selfDeclaredMadeForKids": False, "containsSyntheticMedia": bool(meta.get("synthetic", False))}
