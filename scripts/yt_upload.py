@@ -7,11 +7,15 @@
 import json, os, sys, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from yt_auth import access_token
+from yt_turno import turno
 
 secret, token, video, meta_f = sys.argv[1:5]
 meta = json.load(open(meta_f))
 # en.json → English; anything else keeps Spanish (the meta can also say it with "lang")
 LANG = meta.get("lang") or os.path.basename(meta_f)[:2]  # entrega/<idioma>.json
+# quota rotation (scripts/yt_turno.py): in CI only the languages whose turn it is upload; the rest stay on Facebook/Instagram
+if os.environ.get("FRANJA") and LANG not in turno():
+    print(f"YouTube en rotación: «{LANG}» no tiene turno en esta franja (turno: {' '.join(turno())})"); sys.exit(3)
 tok = access_token(secret, token)
 status = {"privacyStatus": "private" if meta.get("publishAt") else meta.get("privacy", "private"),
           "selfDeclaredMadeForKids": False, "containsSyntheticMedia": bool(meta.get("synthetic", False))}

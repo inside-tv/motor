@@ -53,7 +53,10 @@ Escribe notas y registro en **español**.
      `publishAt` null, `privacy` `"public"`, `synthetic` false (la voz de narrador no imita a una persona real y los clips son reales: no requiere etiqueta; ponlo en true solo si algún día hay imagen realista generada con IA, y añade `"ia_visual": true`).
    - Si `YT_AUDITORIA_OK` es `1` y existe `credenciales/youtube_token_<idioma>.json`: `python3 -I scripts/yt_upload.py
      credenciales/youtube_client_secret.json credenciales/youtube_token_<idioma>.json <video> <json>` y anota la URL.
-     Sube **primero es y en**, luego los demás. Si YouTube responde que se acabó la cuota (`quotaExceeded`), no reintentes:
+     Sube **primero es y en**, luego los demás. **Rotación de cuota**: `python3 -I scripts/yt_turno.py` dice qué idiomas
+     suben a YouTube en esta franja (es y en siempre; los demás por turnos). Un idioma sin turno no se sube a YouTube
+     (`yt_upload.py` sale con código 3 «YouTube en rotación»): anótalo así en el registro y publícalo igual en Facebook e Instagram.
+     Si YouTube responde que se acabó la cuota (`quotaExceeded`), no reintentes:
      anota «YouTube sin cuota» en el registro para ese idioma y sigue con Facebook e Instagram.
    - Si no: `bash automatizacion/aviso_youtube.sh <carpeta>` (sube los dos videos a un release privado de `datos` y avisa por correo
      en el issue «Pendientes de subir a YouTube» con los textos).

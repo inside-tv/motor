@@ -36,6 +36,7 @@ jobs:
       GH_TOKEN: ${{ secrets.DATOS_PAT }}
       YT_AUDITORIA_OK: ${{ vars.YT_AUDITORIA_OK }}
       IDIOMAS: ${{ vars.IDIOMAS || 'es en' }}
+      YT_NUEVOS: ${{ vars.YT_NUEVOS || '1' }}  # languages besides es/en that upload to YouTube per slot (quota); «todos» = no rotation
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
