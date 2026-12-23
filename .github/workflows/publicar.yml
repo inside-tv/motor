@@ -101,6 +101,17 @@ jobs:
             --max-turns 200 > "datos/registro/claude/$(date +%F)_$FRANJA.log" 2>&1 \
             && echo "Claude terminó bien" || { echo "::error::Claude falló (detalle en el registro privado)"; exit 1; }
 
+      - name: Guardar los videos en un release privado de datos
+        # the mp4s are not committed (size): keep every language of this slot downloadable from the private datos repo
+        if: always() && steps.registro.outputs.hecho != 'si'
+        run: |
+          d=$(ls -td datos/produccion/$(date +%F)_${FRANJA}00_*/ 2>/dev/null | head -1)
+          [ -n "$d" ] && ls "$d"entrega/*.mp4 >/dev/null 2>&1 || { echo "sin videos en esta franja"; exit 0; }
+          n=$(basename "$d"); tag="v-${n//_/-}"
+          gh release create "$tag" -R "$DATOS_REPO" --title "$n" --notes "Videos de la franja $FRANJA" "$d"entrega/*.mp4 >/dev/null 2>&1 \
+            || gh release upload "$tag" -R "$DATOS_REPO" --clobber "$d"entrega/*.mp4 >/dev/null
+          echo "videos guardados en el release $tag"
+
       - name: Guardar cambios en datos
         if: always() && steps.registro.outputs.hecho != 'si'
         working-directory: datos
