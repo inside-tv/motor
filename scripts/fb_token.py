@@ -9,7 +9,7 @@ PAGES = {"es": ("Adentro TV", "adentrotv.es"), "en": ("Inside TV", "insidetv.en"
          # new languages (2026-12-21): filled in once Arturo creates their pages; a missing page is simply skipped
          # pages without a username are looked up by their id (Business Suite → Configuración → Páginas → Identificador)
          "de": ("Inside TV Deutsch", "1523075600893343"), "da": ("Inside TV Dansk", "1449938694877763"),
-         "ko": ("Inside TV 한국어", "insidetv.kr"), "ja": ("Inside TV 日本語", "insidetv.jp")}
+         "ko": ("Inside TV 한국어", "1553954194465449"), "ja": ("Inside TV 日本語", "insidetv.jp")}
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CRED = os.path.join(ROOT, "credenciales")
 
